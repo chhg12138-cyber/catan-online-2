@@ -166,16 +166,22 @@ function createApiSocket() {
 
   const request = async (message, force = false, attempt = 0, silent = false) => {
     const adminToken = new URLSearchParams(location.search).get('admin') || '';
+    const session = getSession();
+    const payload = {
+      ...message,
+      adminToken,
+      requestId: message.requestId || `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+    };
+    if (!['create', 'join', 'resume'].includes(message.type) && session?.code && session?.token) {
+      payload.code ||= session.code;
+      payload.token ||= session.token;
+    }
     try {
       const response = await fetch('/api/game', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: AbortSignal.timeout(10000),
-        body: JSON.stringify({
-          ...message,
-          adminToken,
-          requestId: message.requestId || `${Date.now()}-${Math.random().toString(36).slice(2)}`,
-        }),
+        body: JSON.stringify(payload),
       });
       const data = await response.json();
       if (response.status === 409 && attempt < 2) {
