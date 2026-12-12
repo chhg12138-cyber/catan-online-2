@@ -41,10 +41,17 @@ function roomStore() {
 
 async function loadRoom(code, store) {
   if (!code) throw new GameError('缺少房间邀请码');
-  const result = await store.getWithMetadata(
-    `room-${String(code).toUpperCase()}`,
-    { type: 'json' },
-  );
+  let result;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    result = await store.getWithMetadata(
+      `room-${String(code).toUpperCase()}`,
+      { type: 'json' },
+    );
+    if (result?.data?.room) break;
+    if (attempt < 2) {
+      await new Promise((resolve) => setTimeout(resolve, 150 + attempt * 250));
+    }
+  }
   const record = result?.data;
   if (!record?.room) throw new GameError('找不到这个房间');
   record.etag = result.etag;
