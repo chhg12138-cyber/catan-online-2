@@ -100,9 +100,22 @@ function advanceBotIfDue(record) {
 function stateResponse(record, player, isAdmin, forceWelcome = false) {
   return {
     type: forceWelcome ? 'welcome' : 'state',
-    state: record.room.publicState(player.id, { isAdmin }),
+    state: {
+      ...record.room.publicState(player.id, { isAdmin }),
+      serverVersion: record.version,
+    },
     you: { playerId: player.id, token: player.token },
   };
+}
+
+function operationKey(body, player) {
+  if (!['action', 'start', 'restart', 'add_bot', 'update_port', 'set_port_default'].includes(body.type)) {
+    return '';
+  }
+  const detail = body.type === 'action'
+    ? `${body.action}:${JSON.stringify(body.payload || {})}`
+    : body.portId || '';
+  return `${player.id}:${body.type}:${detail}`;
 }
 
 async function handleEvent(event) {
@@ -146,11 +159,13 @@ async function handleEvent(event) {
     let player;
     if (body.type === 'join') {
       player = room.join(body.name);
+      record.version += 1;
       await saveRoom(record, store);
       return json(200, stateResponse(record, player, false, true));
     }
     if (body.type === 'resume') {
       player = room.restorePlayer(body.token);
+      record.version += 1;
       await saveRoom(record, store);
       return json(200, stateResponse(record, player, false, true));
     }
@@ -161,13 +176,24 @@ async function handleEvent(event) {
 
     if (body.type === 'state') {
       const botMoved = advanceBotIfDue(record);
-      if (botMoved) await saveRoom(record, store);
+      if (botMoved) {
+        record.version += 1;
+        await saveRoom(record, store);
+      }
+      return json(200, stateResponse(record, player, isAdmin));
+    }
+
+    const key = operationKey(body, player);
+    const now = Date.now();
+    if (key && record.lastOperation?.key === key && now - record.lastOperation.at < 1000) {
       return json(200, stateResponse(record, player, isAdmin));
     }
 
     if (body.requestId && record.recentRequests[body.requestId]) {
       return json(200, stateResponse(record, player, isAdmin));
     }
+
+    if (key) record.lastOperation = { key, at: now };
 
     if (body.type === 'start') {
       room.start(player.id);
