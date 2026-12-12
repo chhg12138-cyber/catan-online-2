@@ -66,6 +66,9 @@ let mapDrag = null;
 let suppressBoardClick = false;
 let adminEditorOpen = false;
 let selectedAdminPortId = null;
+let lastDelegatedAction = { button: null, at: 0 };
+let lastBoardAction = { key: '', at: 0 };
+const recentOutboundMessages = new Map();
 const diceAnimation = {
   rolling: false,
   snapshot: null,
@@ -298,7 +301,22 @@ function send(message) {
     toast('网络尚未连接，请稍候', true);
     return false;
   }
-  socket.send(JSON.stringify(message));
+  const signature = JSON.stringify(message);
+  const now = Date.now();
+  if (!['ping', 'chat'].includes(message.type)) {
+    const previous = recentOutboundMessages.get(signature) || 0;
+    if (now - previous < 450) return false;
+    recentOutboundMessages.set(signature, now);
+    if (recentOutboundMessages.size > 80) {
+      for (const [key, at] of recentOutboundMessages) {
+        if (now - at > 5000) recentOutboundMessages.delete(key);
+      }
+    }
+  }
+  socket.send(JSON.stringify({
+    ...message,
+    requestId: message.requestId || `${now}-${Math.random().toString(36).slice(2)}`,
+  }));
   return true;
 }
 
@@ -2016,6 +2034,18 @@ function handleBoardClick(event) {
   const vertexTarget = event.target.closest('[data-vertex]');
   const edgeTarget = event.target.closest('[data-edge]');
   const hexTarget = event.target.closest('[data-hex]');
+  const actionKey = vertexTarget
+    ? `vertex:${vertexTarget.dataset.vertex}`
+    : edgeTarget
+      ? `edge:${edgeTarget.dataset.edge}`
+      : hexTarget
+        ? `hex:${hexTarget.dataset.hex}`
+        : '';
+  if (actionKey) {
+    const now = Date.now();
+    if (lastBoardAction.key === actionKey && now - lastBoardAction.at < 450) return;
+    lastBoardAction = { key: actionKey, at: now };
+  }
   if (vertexTarget) {
     if (state.phase === 'setup') sendAction('place_settlement', { vertex: vertexTarget.dataset.vertex });
     else if (uiMode === 'settlement') sendAction('build_settlement', { vertex: vertexTarget.dataset.vertex });
@@ -2570,7 +2600,15 @@ function setupEventDelegation() {
       }
     }
     const button = event.target.closest('[data-action]');
-    if (button) handleActionButton(button);
+    if (button) {
+      const now = Date.now();
+      if (lastDelegatedAction.button === button && now - lastDelegatedAction.at < 450) {
+        event.preventDefault();
+        return;
+      }
+      lastDelegatedAction = { button, at: now };
+      handleActionButton(button);
+    }
   });
 
   $('#board').addEventListener('click', handleBoardClick);
