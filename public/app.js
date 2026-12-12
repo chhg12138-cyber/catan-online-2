@@ -738,6 +738,17 @@ function animateResourceGains(gains) {
 
 function handleServerMessage(message) {
   if (message.type === 'welcome' || message.type === 'state') {
+    const incomingVersion = Number(message.state.serverVersion || 0);
+    const currentVersion = Number(state?.serverVersion || 0);
+    if (
+      message.type === 'state'
+      && state?.code === message.state.code
+      && incomingVersion > 0
+      && currentVersion > incomingVersion
+    ) {
+      setConnection('online', '联机正常');
+      return;
+    }
     resumePending = false;
     const previousState = state;
     const previousResources = diceAnimation.snapshot || previousState?.me?.resources;
