@@ -1,0 +1,13 @@
+[build]
+  command = "npm run build:netlify"
+  publish = "netlify-dist"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+[[redirects]]
+  from = "/api/game"
+  to = "/.netlify/functions/game"
+  status = 200
+  force = true

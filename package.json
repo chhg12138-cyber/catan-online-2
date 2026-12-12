@@ -1,0 +1,17 @@
+{
+  "name": "catan-online",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A zero-dependency multiplayer Catan-style board game",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "build:netlify": "node scripts/build-netlify.js"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.13"
+  }
+}

@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#102b25">
+  <title>岛屿纪元 · 多人卡坦岛</title>
+  <link rel="stylesheet" href="/styles.css?v=44">
+</head>
+<body>
+  <div class="ambient ambient-one"></div>
+  <div class="ambient ambient-two"></div>
+
+  <main id="app">
+    <section id="landing" class="landing">
+      <div class="landing-visual" aria-hidden="true">
+        <div class="mini-island">
+          <span class="mini-hex mh-1">🌲</span>
+          <span class="mini-hex mh-2">🧱</span>
+          <span class="mini-hex mh-3">🐑</span>
+          <span class="mini-hex mh-4">🌾</span>
+          <span class="mini-hex mh-5">⛰</span>
+          <span class="mini-hex mh-6">🏜</span>
+          <span class="mini-route r-1"></span>
+          <span class="mini-route r-2"></span>
+          <span class="mini-town">♜</span>
+        </div>
+      </div>
+
+      <div class="landing-copy">
+        <div class="eyebrow"><span></span> 和朋友一起开拓新大陆</div>
+        <h1>岛屿<span>纪元</span></h1>
+        <p class="landing-lead">掷骰、收集资源、修筑道路，在 19 块未知土地上建立你的贸易帝国。</p>
+
+        <div class="entry-card">
+          <div class="entry-tabs" role="tablist">
+            <button class="entry-tab active" data-entry-tab="create" role="tab">创建房间</button>
+            <button class="entry-tab" data-entry-tab="join" role="tab">加入房间</button>
+          </div>
+          <form id="entry-form" autocomplete="off">
+            <label class="field">
+              <span>你的名字</span>
+              <input id="player-name" maxlength="16" placeholder="例如：林屿" required>
+            </label>
+            <label class="field join-only" hidden>
+              <span>房间邀请码</span>
+              <input id="room-code" maxlength="6" placeholder="6 位邀请码" autocapitalize="characters">
+            </label>
+            <button class="primary-button entry-submit" type="submit">
+              <span id="entry-submit-label">创建我的岛屿</span>
+              <span class="button-arrow">→</span>
+            </button>
+          </form>
+          <p id="entry-status" class="entry-status">支持 2–4 人联机 · 无需注册</p>
+        </div>
+
+        <div class="feature-strip">
+          <span><b>19</b> 块可变地形</span>
+          <span><b>6</b> 章核心规则</span>
+          <span><b>∞</b> 种交易策略</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="game-shell" class="game-shell" hidden>
+      <header class="topbar">
+        <div class="brand-small">
+          <div class="brand-mark">⌁</div>
+          <div>
+            <strong>岛屿纪元</strong>
+            <span>CATAN ONLINE</span>
+          </div>
+        </div>
+        <div class="room-chip">
+          <span>房间</span>
+          <button id="copy-code" title="复制邀请链接">------</button>
+        </div>
+        <div class="topbar-spacer"></div>
+        <div class="connection-pill" id="connection-pill">
+          <i></i><span>正在连接</span>
+        </div>
+        <button class="icon-button music-button" id="bgm-toggle" title="准备阶段音乐" aria-pressed="true">♫</button>
+        <button class="icon-button" id="rules-button" title="游戏规则">?</button>
+        <button class="icon-button" id="leave-button" title="离开房间">↗</button>
+      </header>
+
+      <div id="lobby-view" class="lobby-view" hidden></div>
+      <div id="play-view" class="play-view" hidden>
+        <section class="board-column">
+          <div id="turn-banner" class="turn-banner"></div>
+          <div id="opponent-decks" class="opponent-decks"></div>
+          <div id="board-stage" class="board-stage">
+            <div id="board" class="board"></div>
+            <div class="map-controls" aria-label="地图缩放">
+              <button data-map-action="zoom-out" aria-label="缩小地图">−</button>
+              <button class="zoom-display" data-map-action="reset" id="zoom-level">100%</button>
+              <button data-map-action="zoom-in" aria-label="放大地图">＋</button>
+            </div>
+            <div id="dice-overlay" class="dice-overlay" hidden aria-live="polite">
+              <div class="dice-panel">
+                <div class="dice-kicker" id="dice-caption">命运之骰</div>
+                <div class="dice-pair">
+                  <div class="die-face rolling" id="die-one" data-value="1"></div>
+                  <div class="die-face rolling" id="die-two" data-value="1"></div>
+                </div>
+                <div class="dice-result-line" id="dice-result-line"></div>
+              </div>
+            </div>
+          </div>
+          <div id="board-hint" class="board-hint"></div>
+          <div id="resource-panel" class="resource-dock"></div>
+        </section>
+        <aside class="side-column">
+          <div id="player-roster" class="player-roster"></div>
+          <div id="action-panel" class="panel action-panel"></div>
+          <section id="cost-panel" class="cost-panel" aria-label="建筑费用">
+            <div class="cost-card">
+              <header class="cost-heading">
+                <span class="cost-knot">⌘</span>
+                <h3>建筑费用</h3>
+                <span class="cost-knot">⌘</span>
+              </header>
+              <div class="cost-row">
+                <div class="cost-name"><strong>道路</strong><small>最长道路：2 分</small></div>
+                <div class="cost-formula">
+                  <img src="/assets/cost-wood.png?v=20" alt="木材">
+                  <img src="/assets/cost-brick.png?v=20" alt="砖块">
+                </div>
+                <div class="cost-result">
+                  <svg viewBox="0 0 42 24" aria-hidden="true"><path d="M4 16 L34 7 L37 12 L7 20 Z"></path><path d="M10 21 L34 14" class="cost-highlight"></path></svg>
+                  <b>0 分</b>
+                </div>
+              </div>
+              <div class="cost-row">
+                <div class="cost-name"><strong>村庄</strong><small>每座城镇</small></div>
+                <div class="cost-formula">
+                  <img src="/assets/cost-wood.png?v=20" alt="木材">
+                  <img src="/assets/cost-brick.png?v=20" alt="砖块">
+                  <img src="/assets/cost-wheat.png?v=20" alt="小麦">
+                  <img src="/assets/cost-sheep.png?v=20" alt="羊毛">
+                </div>
+                <div class="cost-result">
+                  <svg viewBox="0 0 42 34" aria-hidden="true"><path d="M7 15 L20 5 L34 15 L31 30 L9 30 Z"></path><path d="M8 15 L20 7 L20 30 L9 30 Z" class="cost-side"></path><path d="M19 10 L29 17 L27 18 L19 13 Z" class="cost-highlight"></path></svg>
+                  <b>1 分</b>
+                </div>
+              </div>
+              <div class="cost-row">
+                <div class="cost-name"><strong>城市</strong><small>城镇升级</small></div>
+                <div class="cost-formula">
+                  <span class="cost-stack"><img src="/assets/cost-wheat.png?v=20" alt="小麦"><b>×2</b></span>
+                  <span class="cost-stack"><img src="/assets/cost-ore.png?v=20" alt="矿石"><b>×3</b></span>
+                </div>
+                <div class="cost-result">
+                  <svg viewBox="0 0 44 36" aria-hidden="true"><path d="M5 16 L5 31 L39 31 L39 16 L31 11 L25 15 L17 10 Z"></path><path d="M8 17 L8 29 L20 29 L20 17 Z" class="cost-side"></path><path d="M26 28 L26 11 L33 7 L39 12 L39 28 Z" class="cost-side"></path><path d="M8 8 L8 4 L12 4 L12 7 L25 7" class="cost-highlight"></path></svg>
+                  <b>2 分</b>
+                </div>
+              </div>
+              <div class="cost-row">
+                <div class="cost-name"><strong>发展卡</strong><small>最多骑士：2 分</small></div>
+                <div class="cost-formula">
+                  <img src="/assets/cost-sheep.png?v=20" alt="羊毛">
+                  <img src="/assets/cost-wheat.png?v=20" alt="小麦">
+                  <img src="/assets/cost-ore.png?v=20" alt="矿石">
+                </div>
+                <div class="cost-result cost-mystery"><b>?</b><small>分</small></div>
+              </div>
+            </div>
+          </section>
+          <div class="social-panel panel">
+            <div class="social-tabs">
+              <button class="social-tab active" data-social="chat">营火聊天</button>
+              <button class="social-tab" data-social="log">岛屿纪事</button>
+            </div>
+            <div id="social-content" class="social-content"></div>
+            <form id="chat-form" class="chat-form">
+              <input id="chat-input" maxlength="240" placeholder="和队友说点什么…" autocomplete="off">
+              <button type="submit" aria-label="发送">↑</button>
+            </form>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <div id="modal-root"></div>
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+  <div id="flight-layer" class="flight-layer" aria-hidden="true"></div>
+  <audio id="setup-bgm" data-stage="setup" src="/assets/catan-setup-bgm.mp4" loop preload="metadata"></audio>
+
+  <script src="/runtime-config.js"></script>
+  <script src="/app.js?v=44" defer></script>
+</body>
+</html>
