@@ -42,6 +42,9 @@ const DEV_INFO = {
 const COLORS_KEY = 'catania.session';
 const NAME_KEY = 'catania.name';
 const BGM_KEY = 'catania.setup-bgm';
+const BGM_VOLUME_KEY = 'catania.audio.bgm-volume';
+const SFX_KEY = 'catania.audio.sfx';
+const SFX_VOLUME_KEY = 'catania.audio.sfx-volume';
 const API_MODE = Boolean(window.CATAN_API_MODE);
 
 let socket = null;
@@ -79,6 +82,9 @@ const diceAnimation = {
 let audioContext = null;
 let setupBgmBlocked = false;
 let lastBgmStage = null;
+let gameStartTimer = null;
+let gameStartHideTimer = null;
+let audioSettingsOpen = false;
 const BGM_TRACKS = {
   setup: {
     label: '准备阶段',
@@ -339,6 +345,8 @@ function unlockAudio() {
 }
 
 function playTone(frequency, duration, volume = 0.08, delay = 0, type = 'sine') {
+  const outputVolume = volume * sfxVolume();
+  if (outputVolume <= 0.0001) return;
   const context = unlockAudio();
   if (!context) return;
   const oscillator = context.createOscillator();
@@ -347,7 +355,7 @@ function playTone(frequency, duration, volume = 0.08, delay = 0, type = 'sine') 
   oscillator.type = type;
   oscillator.frequency.setValueAtTime(frequency, start);
   gain.gain.setValueAtTime(0.0001, start);
-  gain.gain.exponentialRampToValueAtTime(volume, start + 0.012);
+  gain.gain.exponentialRampToValueAtTime(outputVolume, start + 0.012);
   gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
   oscillator.connect(gain).connect(context.destination);
   oscillator.start(start);
@@ -355,6 +363,8 @@ function playTone(frequency, duration, volume = 0.08, delay = 0, type = 'sine') 
 }
 
 function playNoise(duration, volume = 0.05, delay = 0, filterFrequency = 1000) {
+  const outputVolume = volume * sfxVolume();
+  if (outputVolume <= 0.0001) return;
   const context = unlockAudio();
   if (!context) return;
   const sampleCount = Math.max(1, Math.floor(context.sampleRate * duration));
@@ -370,7 +380,7 @@ function playNoise(duration, volume = 0.05, delay = 0, filterFrequency = 1000) {
   source.buffer = buffer;
   filter.type = 'bandpass';
   filter.frequency.value = filterFrequency;
-  gain.gain.setValueAtTime(volume, start);
+  gain.gain.setValueAtTime(outputVolume, start);
   gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
   source.connect(filter).connect(gain).connect(context.destination);
   source.start(start);
@@ -409,8 +419,32 @@ function playResourceArrivalSound() {
   playTone(960, 0.22, 0.03, 0.08, 'sine');
 }
 
+function playGameStartSound() {
+  [220, 330, 440, 660].forEach((frequency, index) => {
+    playTone(frequency, 0.34, 0.055, index * 0.11, index % 2 ? 'triangle' : 'sine');
+  });
+  playNoise(0.34, 0.045, 0.05, 760);
+}
+
+function storedVolume(key, fallback) {
+  const value = Number.parseFloat(localStorage.getItem(key) || '');
+  return Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : fallback;
+}
+
 function setupBgmEnabled() {
   return localStorage.getItem(BGM_KEY) !== 'off';
+}
+
+function sfxEnabled() {
+  return localStorage.getItem(SFX_KEY) !== 'off';
+}
+
+function bgmVolume() {
+  return storedVolume(BGM_VOLUME_KEY, 0.3);
+}
+
+function sfxVolume() {
+  return sfxEnabled() ? storedVolume(SFX_VOLUME_KEY, 0.75) : 0;
 }
 
 function currentBgmStage() {
@@ -429,10 +463,47 @@ function updateSetupBgmButton() {
   button.classList.toggle('music-on', enabled && !setupBgmBlocked);
   button.classList.toggle('music-off', !enabled);
   button.classList.toggle('music-blocked', enabled && setupBgmBlocked);
-  button.setAttribute('aria-pressed', String(enabled));
-  button.title = enabled
-    ? setupBgmBlocked ? `点击开启${stageLabel}音乐` : `关闭背景音乐 · ${stageLabel}`
-    : `开启背景音乐 · ${stageLabel}`;
+  button.setAttribute('aria-expanded', String(audioSettingsOpen));
+  button.setAttribute('aria-label', '打开声音设置');
+  button.title = audioSettingsOpen ? '关闭声音设置' : `声音设置 · ${stageLabel}`;
+  updateAudioSettingsUi();
+}
+
+function updateAudioSettingsUi() {
+  const bgmOn = setupBgmEnabled();
+  const sfxOn = sfxEnabled();
+  const bgmPercent = Math.round(bgmVolume() * 100);
+  const sfxPercent = Math.round(storedVolume(SFX_VOLUME_KEY, 0.75) * 100);
+  const bgmSlider = $('#bgm-volume');
+  const sfxSlider = $('#sfx-volume');
+  if (bgmSlider) {
+    bgmSlider.value = String(bgmPercent);
+    bgmSlider.disabled = !bgmOn;
+  }
+  if (sfxSlider) {
+    sfxSlider.value = String(sfxPercent);
+    sfxSlider.disabled = !sfxOn;
+  }
+  const bgmLabel = $('#bgm-volume-label');
+  const sfxLabel = $('#sfx-volume-label');
+  if (bgmLabel) bgmLabel.textContent = bgmOn ? `${bgmPercent}%` : '已关闭';
+  if (sfxLabel) sfxLabel.textContent = sfxOn ? `${sfxPercent}%` : '已关闭';
+  document.querySelectorAll('[data-audio-toggle]').forEach((button) => {
+    const on = button.dataset.audioToggle === 'bgm' ? bgmOn : sfxOn;
+    button.setAttribute('aria-checked', String(on));
+    button.querySelector('span').textContent = on ? '开启' : '关闭';
+  });
+}
+
+function setAudioSettingsOpen(nextOpen) {
+  audioSettingsOpen = nextOpen;
+  const panel = $('#audio-settings');
+  if (panel) panel.hidden = !nextOpen;
+  if (nextOpen) {
+    unlockAudio();
+    if (setupBgmEnabled()) tryPlaySetupBgm();
+  }
+  updateSetupBgmButton();
 }
 
 function tryPlaySetupBgm() {
@@ -455,7 +526,7 @@ function tryPlaySetupBgm() {
     }
     lastBgmStage = stage;
   }
-  audio.volume = 0.28;
+  audio.volume = bgmVolume();
   const attempt = audio.play();
   if (attempt?.then) {
     attempt.then(() => {
@@ -468,15 +539,9 @@ function tryPlaySetupBgm() {
   }
 }
 
-function toggleSetupBgm() {
+function toggleBgmEnabled() {
   const audio = $('#setup-bgm');
   const enabled = setupBgmEnabled();
-  if (enabled && setupBgmBlocked) {
-    setupBgmBlocked = false;
-    tryPlaySetupBgm();
-    updateSetupBgmButton();
-    return;
-  }
   if (enabled) {
     localStorage.setItem(BGM_KEY, 'off');
     audio?.pause();
@@ -484,9 +549,37 @@ function toggleSetupBgm() {
   } else {
     localStorage.setItem(BGM_KEY, 'on');
     setupBgmBlocked = false;
+    unlockAudio();
     tryPlaySetupBgm();
   }
   updateSetupBgmButton();
+}
+
+function toggleSfxEnabled() {
+  if (sfxEnabled()) {
+    localStorage.setItem(SFX_KEY, 'off');
+  } else {
+    localStorage.setItem(SFX_KEY, 'on');
+    unlockAudio();
+    playResourceArrivalSound();
+  }
+  updateAudioSettingsUi();
+}
+
+function setStoredVolume(key, input, labelSelector, preview) {
+  const percent = Math.max(0, Math.min(100, Number(input.value) || 0));
+  localStorage.setItem(key, String(percent / 100));
+  const label = $(labelSelector);
+  if (label) label.textContent = `${percent}%`;
+  if (key === BGM_VOLUME_KEY) {
+    const audio = $('#setup-bgm');
+    if (audio) audio.volume = bgmVolume();
+  }
+  if (preview && sfxEnabled() && percent > 0) playResourceArrivalSound();
+}
+
+function toggleAudioSettings() {
+  setAudioSettingsOpen(!audioSettingsOpen);
 }
 
 const DIE_PIPS = {
@@ -736,6 +829,35 @@ function animateResourceGains(gains) {
   });
 }
 
+function finishGameStartAnimation() {
+  const overlay = $('#game-start-overlay');
+  if (!overlay || overlay.hidden) return;
+  clearTimeout(gameStartTimer);
+  clearTimeout(gameStartHideTimer);
+  gameStartTimer = null;
+  overlay.classList.remove('is-playing');
+  overlay.classList.add('is-leaving');
+  gameStartHideTimer = setTimeout(() => {
+    overlay.hidden = true;
+    overlay.classList.remove('is-leaving');
+    gameStartHideTimer = null;
+  }, 380);
+}
+
+function playGameStartAnimation() {
+  const overlay = $('#game-start-overlay');
+  if (!overlay) return;
+  clearTimeout(gameStartTimer);
+  clearTimeout(gameStartHideTimer);
+  overlay.hidden = false;
+  overlay.classList.remove('is-playing', 'is-leaving');
+  void overlay.offsetWidth;
+  overlay.classList.add('is-playing');
+  unlockAudio();
+  playGameStartSound();
+  gameStartTimer = setTimeout(finishGameStartAnimation, 2850);
+}
+
 function handleServerMessage(message) {
   if (message.type === 'welcome' || message.type === 'state') {
     const incomingVersion = Number(message.state.serverVersion || 0);
@@ -751,6 +873,11 @@ function handleServerMessage(message) {
     }
     resumePending = false;
     const previousState = state;
+    const gameJustStarted = Boolean(
+      message.state.started
+      && previousState?.code === message.state.code
+      && !previousState.started,
+    );
     const previousResources = diceAnimation.snapshot || previousState?.me?.resources;
     const previousDice = previousState?.dice;
     const roomChanged = state?.code !== message.state.code;
@@ -760,6 +887,7 @@ function handleServerMessage(message) {
     $('#entry-status').classList.remove('error');
     showGame();
     render();
+    if (gameJustStarted) playGameStartAnimation();
     animateBuildChanges(previousState, state);
     const nextDice = state.dice;
     const isNewRoll = nextDice && (
@@ -1507,8 +1635,20 @@ function renderBoard() {
       <g class="robber">${robberMarkup}</g>
       <g class="legal">${legalMarkup}</g>
     </svg>`;
+  fitBoardToStage();
   applyBoardTransform();
   renderBoardHint(targetMode, myTurn);
+}
+
+function fitBoardToStage() {
+  const stage = $('#board-stage');
+  const board = $('#board');
+  if (!stage || !board) return;
+  const rect = stage.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  const size = Math.max(180, Math.floor(Math.min(rect.width, rect.height, 860)));
+  board.style.width = `${size}px`;
+  board.style.height = `${size}px`;
 }
 
 function clampMapPosition() {
@@ -2584,6 +2724,13 @@ function setupEventDelegation() {
       if (!['discard', 'steal'].includes(activeModal?.type)) closeModal();
       return;
     }
+    if (
+      audioSettingsOpen
+      && !event.target.closest?.('.audio-settings')
+      && !event.target.closest?.('#bgm-toggle')
+    ) {
+      setAudioSettingsOpen(false);
+    }
     if (adminEditorOpen) {
       const portElement = event.target.closest('[data-port-id]');
       if (portElement) {
@@ -2661,7 +2808,24 @@ function setupEventDelegation() {
   });
 
   $('#copy-code').addEventListener('click', copyInvite);
-  $('#bgm-toggle').addEventListener('click', toggleSetupBgm);
+  $('#bgm-toggle').addEventListener('click', toggleAudioSettings);
+  $('[data-audio-close]')?.addEventListener('click', () => setAudioSettingsOpen(false));
+  document.querySelectorAll('[data-audio-toggle]').forEach((button) => {
+    button.addEventListener('click', () => {
+      if (button.dataset.audioToggle === 'bgm') toggleBgmEnabled();
+      else toggleSfxEnabled();
+    });
+  });
+  $('#bgm-volume')?.addEventListener('input', (event) => {
+    setStoredVolume(BGM_VOLUME_KEY, event.target, '#bgm-volume-label', false);
+  });
+  $('#sfx-volume')?.addEventListener('input', (event) => {
+    setStoredVolume(SFX_VOLUME_KEY, event.target, '#sfx-volume-label', false);
+  });
+  $('#sfx-volume')?.addEventListener('change', (event) => {
+    setStoredVolume(SFX_VOLUME_KEY, event.target, '#sfx-volume-label', true);
+  });
+  $('[data-skip-start-animation]')?.addEventListener('click', finishGameStartAnimation);
   $('#rules-button').addEventListener('click', openRules);
   $('#leave-button').addEventListener('click', () => {
     openConfirm(
@@ -2682,6 +2846,10 @@ function setupEventDelegation() {
     if (!tab) return;
     socialTab = tab.dataset.social;
     renderSocial();
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && audioSettingsOpen) setAudioSettingsOpen(false);
   });
 
   $('#chat-form').addEventListener('submit', (event) => {
@@ -2706,6 +2874,10 @@ function initialize() {
   if (savedName) $('#player-name').value = savedName;
   setupEventDelegation();
   connect();
+  window.addEventListener('resize', fitBoardToStage);
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(fitBoardToStage).observe($('#board-stage'));
+  }
 
   setInterval(() => {
     if (socket?.readyState === WebSocket.OPEN) send({ type: 'ping' });
