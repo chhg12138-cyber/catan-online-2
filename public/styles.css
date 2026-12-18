@@ -3026,7 +3026,7 @@ input:focus-visible {
 
 .game-start-overlay.is-leaving {
   pointer-events: none;
-  animation: game-start-leave 0.38s ease both;
+  animation: game-start-leave 0.78s cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 
 @keyframes game-start-overlay {
@@ -3036,7 +3036,8 @@ input:focus-visible {
 }
 
 @keyframes game-start-leave {
-  to { opacity: 0; transform: scale(1.025); }
+  0% { opacity: 1; filter: blur(0); transform: scale(1); }
+  100% { opacity: 0; filter: blur(11px); transform: scale(1.07); }
 }
 
 @keyframes game-start-sea {
@@ -3062,6 +3063,307 @@ input:focus-visible {
 @keyframes game-start-copy {
   from { opacity: 0; transform: translateY(24px) scale(0.95); }
   to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.robber-alert {
+  position: fixed;
+  z-index: 155;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: #fff3dd;
+  background:
+    radial-gradient(circle at 50% 48%, rgba(156, 48, 38, 0.34), transparent 28rem),
+    rgba(4, 16, 14, 0.66);
+  backdrop-filter: blur(2px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.robber-alert.is-playing {
+  animation: robber-alert-cycle 1.55s ease both;
+}
+
+.robber-alert.is-leaving {
+  animation: robber-alert-leave 0.48s ease both;
+}
+
+.robber-alert-glow {
+  position: absolute;
+  width: 420px;
+  height: 420px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(226, 77, 58, 0.3), transparent 66%);
+  animation: robber-glow 1.4s ease-out both;
+}
+
+.robber-alert-card {
+  position: relative;
+  z-index: 1;
+  min-width: min(430px, calc(100vw - 36px));
+  padding: 23px 34px 21px;
+  display: grid;
+  justify-items: center;
+  color: #fff2dd;
+  background:
+    linear-gradient(145deg, rgba(67, 24, 21, 0.96), rgba(24, 21, 19, 0.97));
+  border: 1px solid rgba(255, 155, 117, 0.38);
+  border-radius: 24px;
+  box-shadow:
+    0 26px 80px rgba(0, 0, 0, 0.5),
+    inset 0 0 0 2px rgba(255, 203, 143, 0.07);
+  animation: robber-card-slam 0.72s cubic-bezier(0.18, 1.25, 0.3, 1) both;
+}
+
+.robber-alert-icon {
+  width: 76px;
+  height: 76px;
+  margin-bottom: 6px;
+  display: grid;
+  place-items: center;
+  color: #fff0cf;
+  background: radial-gradient(circle at 38% 30%, #6e352e, #251c1a 70%);
+  border: 2px solid rgba(255, 175, 120, 0.42);
+  border-radius: 50%;
+  box-shadow: 0 0 0 7px rgba(213, 74, 55, 0.12), 0 14px 30px rgba(0, 0, 0, 0.35);
+}
+
+.robber-alert-icon svg {
+  width: 48px;
+  height: 54px;
+  overflow: visible;
+}
+
+.robber-alert-icon ellipse {
+  fill: rgba(0, 0, 0, 0.28);
+}
+
+.robber-alert-icon path {
+  fill: #172421;
+  stroke: #f1ddbb;
+  stroke-width: 1.4;
+}
+
+.robber-alert-icon circle {
+  fill: #ffb66f;
+}
+
+.robber-alert-kicker {
+  color: rgba(255, 174, 120, 0.76);
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.3em;
+}
+
+.robber-alert-card strong {
+  margin-top: 4px;
+  font-family: "STKaiti", "KaiTi", serif;
+  font-size: clamp(34px, 5vw, 48px);
+  letter-spacing: 0.12em;
+  text-shadow: 0 5px 22px rgba(0, 0, 0, 0.35);
+}
+
+.robber-alert-card p {
+  margin: 4px 0 0;
+  color: rgba(255, 238, 213, 0.72);
+  font-size: 11px;
+}
+
+@keyframes robber-alert-cycle {
+  0% { opacity: 0; }
+  12%, 88% { opacity: 1; }
+  100% { opacity: 1; }
+}
+
+@keyframes robber-alert-leave {
+  to { opacity: 0; backdrop-filter: blur(0); }
+}
+
+@keyframes robber-card-slam {
+  0% { opacity: 0; transform: translateY(-38px) scale(1.35) rotate(-4deg); }
+  48% { opacity: 1; transform: translateY(5px) scale(0.96) rotate(1deg); }
+  72% { transform: translateY(-2px) scale(1.02) rotate(-1deg); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotate(0); }
+}
+
+@keyframes robber-glow {
+  0% { opacity: 0; transform: scale(0.35); }
+  45% { opacity: 1; transform: scale(1.15); }
+  100% { opacity: 0.35; transform: scale(0.9); }
+}
+
+.turn-intro {
+  position: fixed;
+  z-index: 120;
+  top: 88px;
+  left: 50%;
+  width: min(510px, calc(100vw - 28px));
+  transform: translateX(-50%);
+  pointer-events: none;
+  opacity: 0;
+}
+
+.turn-intro.is-playing {
+  animation: turn-intro-cycle 2.05s ease both;
+}
+
+.turn-intro.is-leaving {
+  animation: turn-intro-leave 0.46s ease both;
+}
+
+.turn-intro-card {
+  position: relative;
+  min-height: 82px;
+  padding: 13px 20px 13px 15px;
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 13px;
+  overflow: hidden;
+  color: #fff8e9;
+  background:
+    linear-gradient(110deg, rgba(14, 46, 39, 0.97), rgba(10, 28, 25, 0.94));
+  border: 1px solid rgba(255, 226, 156, 0.2);
+  border-left: 5px solid var(--turn-color, #ec6a5d);
+  border-radius: 18px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.34);
+  backdrop-filter: blur(14px);
+  animation: turn-intro-card-in 0.62s cubic-bezier(0.2, 1.08, 0.3, 1) both;
+}
+
+.turn-intro-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.16) 48%, transparent 72%);
+  transform: translateX(-120%);
+  animation: turn-intro-shine 1.15s 0.2s ease-out both;
+}
+
+.turn-intro-avatar {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: var(--turn-color, #ec6a5d);
+  border: 3px solid rgba(255, 247, 224, 0.86);
+  border-radius: 16px;
+  box-shadow: 0 7px 15px rgba(0, 0, 0, 0.24);
+  font-family: "STKaiti", "KaiTi", serif;
+  font-size: 25px;
+  font-weight: 900;
+}
+
+.turn-intro-copy {
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+
+.turn-intro-copy small {
+  color: #d9e8d9;
+  font-size: 7px;
+  font-weight: 900;
+  letter-spacing: 0.22em;
+}
+
+.turn-intro-copy strong {
+  overflow: hidden;
+  font-family: "STKaiti", "KaiTi", serif;
+  font-size: 24px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.turn-intro-copy p {
+  margin: 0;
+  color: rgba(255, 248, 233, 0.58);
+  font-size: 9px;
+}
+
+.turn-intro-flag {
+  color: var(--turn-color, #ec6a5d);
+  font-size: 28px;
+  opacity: 0.9;
+  transform: rotate(-8deg);
+}
+
+.turn-intro.is-me .turn-intro-card {
+  background:
+    linear-gradient(110deg, rgba(45, 67, 45, 0.98), rgba(15, 35, 29, 0.96));
+  box-shadow:
+    0 20px 55px rgba(0, 0, 0, 0.34),
+    0 0 0 3px rgba(240, 199, 108, 0.12);
+}
+
+@keyframes turn-intro-cycle {
+  0% { opacity: 0; }
+  10%, 88% { opacity: 1; }
+  100% { opacity: 1; }
+}
+
+@keyframes turn-intro-leave {
+  to { opacity: 0; transform: translate(-50%, -16px) scale(0.97); }
+}
+
+@keyframes turn-intro-card-in {
+  from { transform: translateY(-18px) scale(0.88); }
+  to { transform: translateY(0) scale(1); }
+}
+
+@keyframes turn-intro-shine {
+  to { transform: translateX(125%); }
+}
+
+.tile-group.robber-arrival .hex-tile {
+  animation: robber-landing-pulse 1.25s ease-out;
+}
+
+@keyframes robber-landing-pulse {
+  0%, 100% { filter: none; }
+  35% {
+    filter: drop-shadow(0 0 17px rgba(255, 88, 65, 0.95)) saturate(1.2);
+  }
+}
+
+.stolen-resource-card {
+  z-index: 3;
+  width: clamp(64px, 6.2vw, 86px);
+}
+
+.resource-card-back {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  color: #f8dda0;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(255, 224, 144, 0.18), transparent 45%),
+    repeating-linear-gradient(45deg, #173b33 0 7px, #1e4b40 7px 14px);
+  border: 2px solid #edcf8c;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 3px rgba(255, 238, 190, 0.16);
+  font-family: Georgia, serif;
+  font-size: 30px;
+  font-weight: 900;
+}
+
+.steal-card-ribbon {
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  padding: 2px 7px;
+  color: #fff7e6;
+  background: #9f4036;
+  border: 1px solid #ffd2a7;
+  border-radius: 999px;
+  transform: translateX(-50%);
+  font-size: 8px;
+  font-weight: 900;
+  white-space: nowrap;
 }
 
 .toast-root {
@@ -3173,6 +3475,10 @@ input:focus-visible {
   .audio-settings {
     top: 53px;
     right: 66px;
+  }
+
+  .turn-intro {
+    top: 66px;
   }
 
   .play-view {
@@ -3412,6 +3718,28 @@ input:focus-visible {
   .audio-settings {
     top: 55px;
     right: 10px;
+  }
+
+  .turn-intro {
+    top: 66px;
+  }
+
+  .turn-intro-card {
+    min-height: 68px;
+    padding: 9px 14px 9px 10px;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+
+  .turn-intro-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 13px;
+    font-size: 21px;
+  }
+
+  .turn-intro-copy strong {
+    font-size: 20px;
   }
 
   .lobby-view {
