@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#102b25">
   <title>岛屿纪元 · 多人卡坦岛</title>
-  <link rel="stylesheet" href="/styles.css?v=50">
+  <link rel="stylesheet" href="/styles.css?v=51">
 </head>
 <body>
   <div class="ambient ambient-one"></div>
@@ -216,6 +216,34 @@
   <div id="modal-root"></div>
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
   <div id="flight-layer" class="flight-layer" aria-hidden="true"></div>
+  <div id="robber-alert" class="robber-alert" hidden aria-live="polite">
+    <div class="robber-alert-glow" aria-hidden="true"></div>
+    <div class="robber-alert-card">
+      <div class="robber-alert-icon" aria-hidden="true">
+        <svg viewBox="-22 -28 44 56">
+          <ellipse cx="2" cy="23" rx="18" ry="5"></ellipse>
+          <path d="M-9 20 C-12 12 -10 7 -6 4 C-8 0 -8 -5 -6 -11 C-3 -18 6 -18 9 -11 C11 -5 10 1 8 5 C13 9 14 15 12 21 Z"></path>
+          <path d="M-8 -14 C-12 -19 -7 -24 -2 -21 C2 -25 8 -22 8 -17 C13 -19 16 -13 11 -10 Z"></path>
+          <circle cx="-2" cy="-8" r="1.6"></circle>
+          <circle cx="4" cy="-8" r="1.6"></circle>
+        </svg>
+      </div>
+      <span class="robber-alert-kicker">ROLLED SEVEN</span>
+      <strong>强盗来袭</strong>
+      <p id="robber-alert-copy">七点降临，岛屿陷入警戒</p>
+    </div>
+  </div>
+  <div id="turn-intro" class="turn-intro" hidden aria-live="polite">
+    <div class="turn-intro-card">
+      <span class="turn-intro-avatar" id="turn-intro-avatar"></span>
+      <div class="turn-intro-copy">
+        <small id="turn-intro-kicker">TURN START</small>
+        <strong id="turn-intro-title"></strong>
+        <p id="turn-intro-subtitle"></p>
+      </div>
+      <span class="turn-intro-flag">⚑</span>
+    </div>
+  </div>
   <div id="game-start-overlay" class="game-start-overlay" hidden aria-live="polite">
     <div class="game-start-sea" aria-hidden="true"></div>
     <div class="game-start-rays" aria-hidden="true"></div>
@@ -241,6 +269,6 @@
   <audio id="setup-bgm" data-stage="setup" src="/assets/catan-setup-bgm.mp4" loop preload="metadata"></audio>
 
   <script src="/runtime-config.js"></script>
-  <script src="/app.js?v=50" defer></script>
+  <script src="/app.js?v=52" defer></script>
 </body>
 </html>
