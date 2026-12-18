@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#102b25">
   <title>岛屿纪元 · 多人卡坦岛</title>
-  <link rel="stylesheet" href="/styles.css?v=44">
+  <link rel="stylesheet" href="/styles.css?v=50">
 </head>
 <body>
   <div class="ambient ambient-one"></div>
@@ -79,10 +79,41 @@
         <div class="connection-pill" id="connection-pill">
           <i></i><span>正在连接</span>
         </div>
-        <button class="icon-button music-button" id="bgm-toggle" title="准备阶段音乐" aria-pressed="true">♫</button>
+        <button class="icon-button music-button" id="bgm-toggle" title="声音设置" aria-expanded="false">♫</button>
         <button class="icon-button" id="rules-button" title="游戏规则">?</button>
         <button class="icon-button" id="leave-button" title="离开房间">↗</button>
       </header>
+
+      <aside id="audio-settings" class="audio-settings" hidden aria-label="声音设置">
+        <header class="audio-settings-head">
+          <div>
+            <span>SOUND MIXER</span>
+            <strong>声音设置</strong>
+          </div>
+          <button type="button" data-audio-close aria-label="关闭声音设置">×</button>
+        </header>
+        <div class="audio-channel" data-audio-channel="bgm">
+          <div class="audio-channel-head">
+            <span class="audio-channel-icon">♫</span>
+            <div><strong>背景音乐</strong><small id="bgm-volume-label">30%</small></div>
+            <button class="audio-switch" type="button" role="switch" aria-checked="true" data-audio-toggle="bgm">
+              <i></i><span>开启</span>
+            </button>
+          </div>
+          <input id="bgm-volume" type="range" min="0" max="100" step="1" value="30" aria-label="背景音乐音量">
+        </div>
+        <div class="audio-channel" data-audio-channel="sfx">
+          <div class="audio-channel-head">
+            <span class="audio-channel-icon">✦</span>
+            <div><strong>操作音效</strong><small id="sfx-volume-label">75%</small></div>
+            <button class="audio-switch" type="button" role="switch" aria-checked="true" data-audio-toggle="sfx">
+              <i></i><span>开启</span>
+            </button>
+          </div>
+          <input id="sfx-volume" type="range" min="0" max="100" step="1" value="75" aria-label="操作音效音量">
+        </div>
+        <p class="audio-settings-note">拖动滑块分别调整音乐与骰子、建造、资源音效。</p>
+      </aside>
 
       <div id="lobby-view" class="lobby-view" hidden></div>
       <div id="play-view" class="play-view" hidden>
@@ -185,9 +216,31 @@
   <div id="modal-root"></div>
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
   <div id="flight-layer" class="flight-layer" aria-hidden="true"></div>
+  <div id="game-start-overlay" class="game-start-overlay" hidden aria-live="polite">
+    <div class="game-start-sea" aria-hidden="true"></div>
+    <div class="game-start-rays" aria-hidden="true"></div>
+    <div class="game-start-content">
+      <div class="game-start-island" aria-hidden="true">
+        <span class="start-hex start-hex-1">🌲</span>
+        <span class="start-hex start-hex-2">🟤</span>
+        <span class="start-hex start-hex-3">🐑</span>
+        <span class="start-hex start-hex-4">🌾</span>
+        <span class="start-hex start-hex-5">⛰</span>
+        <span class="start-hex start-hex-6">🏜</span>
+        <span class="start-hex start-hex-7">🌊</span>
+      </div>
+      <div class="game-start-copy">
+        <span class="game-start-kicker">THE VOYAGE BEGINS</span>
+        <h2>新大陆 · 启航</h2>
+        <p>掷下命运之骰，从第一座城镇开始你的贸易帝国</p>
+        <i aria-hidden="true"></i>
+      </div>
+    </div>
+    <button type="button" class="game-start-skip" data-skip-start-animation>跳过</button>
+  </div>
   <audio id="setup-bgm" data-stage="setup" src="/assets/catan-setup-bgm.mp4" loop preload="metadata"></audio>
 
   <script src="/runtime-config.js"></script>
-  <script src="/app.js?v=47" defer></script>
+  <script src="/app.js?v=50" defer></script>
 </body>
 </html>
