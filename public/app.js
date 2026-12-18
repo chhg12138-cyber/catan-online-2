@@ -84,6 +84,10 @@ let setupBgmBlocked = false;
 let lastBgmStage = null;
 let gameStartTimer = null;
 let gameStartHideTimer = null;
+let robberAlertTimer = null;
+let robberAlertHideTimer = null;
+let turnIntroTimer = null;
+let turnIntroHideTimer = null;
 let audioSettingsOpen = false;
 const BGM_TRACKS = {
   setup: {
@@ -424,6 +428,30 @@ function playGameStartSound() {
     playTone(frequency, 0.34, 0.055, index * 0.11, index % 2 ? 'triangle' : 'sine');
   });
   playNoise(0.34, 0.045, 0.05, 760);
+}
+
+function playRobberAlertSound() {
+  playNoise(0.18, 0.11, 0, 240);
+  playTone(92, 0.42, 0.12, 0.02, 'sawtooth');
+  playTone(73, 0.5, 0.09, 0.16, 'triangle');
+}
+
+function playRobberMoveSound() {
+  playNoise(0.12, 0.1, 0, 360);
+  playTone(130, 0.16, 0.09, 0.03, 'triangle');
+  playNoise(0.1, 0.09, 0.46, 280);
+}
+
+function playRobberStealSound() {
+  playTone(520, 0.12, 0.06, 0, 'triangle');
+  playTone(390, 0.14, 0.055, 0.12, 'triangle');
+  playNoise(0.1, 0.055, 0.22, 820);
+}
+
+function playTurnStartSound() {
+  playTone(392, 0.16, 0.05, 0, 'sine');
+  playTone(523, 0.22, 0.055, 0.1, 'sine');
+  playTone(659, 0.25, 0.04, 0.21, 'triangle');
 }
 
 function storedVolume(key, fallback) {
@@ -841,7 +869,7 @@ function finishGameStartAnimation() {
     overlay.hidden = true;
     overlay.classList.remove('is-leaving');
     gameStartHideTimer = null;
-  }, 380);
+  }, 780);
 }
 
 function playGameStartAnimation() {
@@ -855,7 +883,211 @@ function playGameStartAnimation() {
   overlay.classList.add('is-playing');
   unlockAudio();
   playGameStartSound();
-  gameStartTimer = setTimeout(finishGameStartAnimation, 2850);
+  gameStartTimer = setTimeout(finishGameStartAnimation, 2350);
+}
+
+function finishRobberAlert() {
+  const alert = $('#robber-alert');
+  if (!alert || alert.hidden) return;
+  clearTimeout(robberAlertTimer);
+  clearTimeout(robberAlertHideTimer);
+  robberAlertTimer = null;
+  alert.classList.remove('is-playing');
+  alert.classList.add('is-leaving');
+  robberAlertHideTimer = setTimeout(() => {
+    alert.hidden = true;
+    alert.classList.remove('is-leaving');
+    robberAlertHideTimer = null;
+  }, 480);
+}
+
+function playRobberAlertAnimation(copy) {
+  const alert = $('#robber-alert');
+  if (!alert) return;
+  clearTimeout(robberAlertTimer);
+  clearTimeout(robberAlertHideTimer);
+  $('#robber-alert-copy').textContent = copy;
+  alert.hidden = false;
+  alert.classList.remove('is-playing', 'is-leaving');
+  void alert.offsetWidth;
+  alert.classList.add('is-playing');
+  playRobberAlertSound();
+  robberAlertTimer = setTimeout(finishRobberAlert, 1550);
+}
+
+function finishTurnIntro() {
+  const intro = $('#turn-intro');
+  if (!intro || intro.hidden) return;
+  clearTimeout(turnIntroTimer);
+  clearTimeout(turnIntroHideTimer);
+  turnIntroTimer = null;
+  intro.classList.remove('is-playing');
+  intro.classList.add('is-leaving');
+  turnIntroHideTimer = setTimeout(() => {
+    intro.hidden = true;
+    intro.classList.remove('is-leaving');
+    turnIntroHideTimer = null;
+  }, 460);
+}
+
+function showTurnIntro(player, turnSerial) {
+  const intro = $('#turn-intro');
+  if (!intro || !player) return;
+  clearTimeout(turnIntroTimer);
+  clearTimeout(turnIntroHideTimer);
+  const isMe = player.id === you?.playerId;
+  intro.style.setProperty('--turn-color', player.color);
+  $('#turn-intro-avatar').textContent = player.name.slice(0, 1);
+  $('#turn-intro-kicker').textContent = `TURN ${String(turnSerial).padStart(2, '0')}`;
+  $('#turn-intro-title').textContent = isMe ? '轮到你了' : `轮到 ${player.name}`;
+  $('#turn-intro-subtitle').textContent = isMe
+    ? '掷下骰子，开始你的开拓回合'
+    : `${player.name} 正在准备这一回合`;
+  intro.classList.toggle('is-me', isMe);
+  intro.hidden = false;
+  intro.classList.remove('is-playing', 'is-leaving');
+  void intro.offsetWidth;
+  intro.classList.add('is-playing');
+  playTurnStartSound();
+  turnIntroTimer = setTimeout(finishTurnIntro, 2050);
+}
+
+function animateRobberMove(previousState, nextState) {
+  if (
+    !previousState
+    || previousState.code !== nextState.code
+    || !previousState.started
+    || !nextState.started
+  ) {
+    return;
+  }
+  const sourceId = previousState.board?.robberHex;
+  const targetId = nextState.board?.robberHex;
+  if (!sourceId || !targetId || sourceId === targetId) return;
+  const source = nextState.board.hexes.find((tile) => tile.id === sourceId);
+  const target = nextState.board.hexes.find((tile) => tile.id === targetId);
+  const element = document.querySelector('.robber-piece');
+  if (!source || !target || !element) return;
+  const targetY = target.y - 2;
+  const sourceY = source.y - 2;
+  const lift = Math.min(76, 34 + Math.hypot(target.x - source.x, targetY - sourceY) * 0.13);
+  const tile = document.querySelector(`[data-hex-id="${targetId}"]`);
+  tile?.classList.add('robber-arrival');
+  setTimeout(() => tile?.classList.remove('robber-arrival'), 1400);
+  playRobberMoveSound();
+  if (typeof element.animate !== 'function') return;
+  element.animate([
+    {
+      transform: `translate(${source.x}px, ${sourceY}px) scale(.72) rotate(-16deg)`,
+      opacity: 0.2,
+      offset: 0,
+    },
+    {
+      transform: `translate(${(source.x + target.x) / 2}px, ${(sourceY + targetY) / 2 - lift}px) scale(1.3) rotate(11deg)`,
+      opacity: 1,
+      offset: 0.48,
+    },
+    {
+      transform: `translate(${target.x}px, ${targetY}px) scale(1.22) rotate(-2deg)`,
+      opacity: 1,
+      offset: 0.86,
+    },
+    {
+      transform: `translate(${target.x}px, ${targetY}px) scale(1) rotate(0deg)`,
+      opacity: 1,
+      offset: 1,
+    },
+  ], {
+    duration: 1100,
+    easing: 'cubic-bezier(.2,.72,.25,1)',
+  });
+}
+
+function playerDeckTarget(playerId, resource = null) {
+  if (playerId === you?.playerId) {
+    if (resource && RESOURCE_CARDS[resource]) {
+      return document.querySelector(`.resource-card.resource-${resource}`);
+    }
+    return document.querySelector('.resource-card');
+  }
+  return document.querySelector(
+    `.opponent-deck[data-player-id="${playerId}"] .opponent-card-stack`,
+  );
+}
+
+function animateStolenResource(steal) {
+  if (!steal?.id) return;
+  const source = playerDeckTarget(steal.targetId, steal.resource);
+  const destination = playerDeckTarget(steal.thiefId, steal.resource);
+  if (!source || !destination) return;
+  const sourceRect = source.getBoundingClientRect();
+  const targetRect = destination.getBoundingClientRect();
+  const startX = sourceRect.left + sourceRect.width / 2;
+  const startY = sourceRect.top + sourceRect.height / 2;
+  const endX = targetRect.left + targetRect.width / 2;
+  const endY = targetRect.top + targetRect.height / 2;
+  const dx = endX - startX;
+  const dy = endY - startY;
+  const lift = Math.max(64, Math.abs(dx) * 0.14 + 32);
+  const card = document.createElement('div');
+  card.className = 'flying-resource-card stolen-resource-card';
+  if (steal.resource && RESOURCE_CARDS[steal.resource]) {
+    card.innerHTML = `
+      <img src="${RESOURCE_CARDS[steal.resource]}" alt="${RESOURCE_INFO[steal.resource].name}">
+      <span class="steal-card-ribbon">被偷取</span>`;
+  } else {
+    card.innerHTML = `
+      <div class="resource-card-back"><span>?</span></div>
+      <span class="steal-card-ribbon">被偷取</span>`;
+  }
+  card.style.left = `${startX}px`;
+  card.style.top = `${startY}px`;
+  $('#flight-layer').appendChild(card);
+  playRobberStealSound();
+  const animation = card.animate([
+    {
+      opacity: 0,
+      transform: 'translate(-50%, -50%) scale(.38) rotate(-12deg)',
+      offset: 0,
+    },
+    {
+      opacity: 1,
+      transform: 'translate(-50%, -68%) scale(1.02) rotate(6deg)',
+      offset: 0.12,
+    },
+    {
+      opacity: 1,
+      transform: 'translate(-50%, -68%) scale(1.02) rotate(-5deg)',
+      offset: 0.27,
+    },
+    {
+      opacity: 1,
+      transform: `translate(calc(-50% + ${dx * 0.32}px), calc(-50% + ${dy * 0.32 - lift}px)) scale(1.12) rotate(9deg)`,
+      offset: 0.56,
+    },
+    {
+      opacity: 1,
+      transform: `translate(calc(-50% + ${dx * 0.78}px), calc(-50% + ${dy * 0.78 - lift * 0.36}px)) scale(1) rotate(-4deg)`,
+      offset: 0.84,
+    },
+    {
+      opacity: 0.15,
+      transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.16) rotate(0deg)`,
+      offset: 1,
+    },
+  ], {
+    duration: 2700,
+    easing: 'cubic-bezier(.2,.78,.26,1)',
+    fill: 'forwards',
+  });
+  animation.finished.then(() => {
+    card.remove();
+    destination.classList.remove('resource-arrival');
+    void destination.offsetWidth;
+    destination.classList.add('resource-arrival');
+    setTimeout(() => destination.classList.remove('resource-arrival'), 700);
+    playResourceArrivalSound();
+  }).catch(() => card.remove());
 }
 
 function handleServerMessage(message) {
@@ -878,6 +1110,12 @@ function handleServerMessage(message) {
       && previousState?.code === message.state.code
       && !previousState.started,
     );
+    const isNewTurn = Boolean(
+      previousState?.code === message.state.code
+      && message.state.started
+      && Number(message.state.turnSerial) > Number(previousState?.turnSerial || 0),
+    );
+    const previousStealId = previousState?.lastSteal?.id || null;
     const previousResources = diceAnimation.snapshot || previousState?.me?.resources;
     const previousDice = previousState?.dice;
     const roomChanged = state?.code !== message.state.code;
@@ -888,6 +1126,15 @@ function handleServerMessage(message) {
     showGame();
     render();
     if (gameJustStarted) playGameStartAnimation();
+    if (isNewTurn) {
+      const turnPlayer = state.players.find((player) => player.id === state.current);
+      const turnSerial = state.turnSerial;
+      setTimeout(
+        () => showTurnIntro(turnPlayer, turnSerial),
+        gameJustStarted ? 900 : 260,
+      );
+    }
+    animateRobberMove(previousState, state);
     animateBuildChanges(previousState, state);
     const nextDice = state.dice;
     const isNewRoll = nextDice && (
@@ -899,6 +1146,15 @@ function handleServerMessage(message) {
       const gains = collectResourceGains(previousResources, state.me?.resources);
       diceAnimation.snapshot = null;
       showDiceResult(nextDice, gains, state.lastRoll?.events || []);
+      if (nextDice.value === 7) {
+        const alertCopy = state.phase === 'discard'
+          ? '手牌超过 7 张的开拓者需要弃掉一半'
+          : '选择一块新地形，移动强盗';
+        setTimeout(() => playRobberAlertAnimation(alertCopy), 720);
+      }
+    }
+    if (state.lastSteal?.id && state.lastSteal.id !== previousStealId) {
+      setTimeout(() => animateStolenResource(state.lastSteal), 360);
     }
     const placementReward = state.lastPlacementReward;
     const isNewPlacementReward = placementReward
